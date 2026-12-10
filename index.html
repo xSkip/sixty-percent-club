@@ -6,69 +6,96 @@
 <title>Büro-Anwesenheitsquote</title>
 <style>
   :root {
-    --bg: #f5f6f8; --card: #fff; --text: #1d2330; --muted: #677085;
-    --line: #e2e5ec; --accent: #2f5bd3; --ok: #1f8a4c; --warn: #b7791f; --bad: #c53030;
-    --office: #2f5bd3; --tele: #9aa8c7;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #12151c; --card: #1b2029; --text: #e7eaf0; --muted: #9aa3b5;
-      --line: #2c3340; --accent: #7a9cff; --ok: #4cc47f; --warn: #e3a948; --bad: #f07272;
-      --office: #7a9cff; --tele: #4a5672;
-    }
+    --navy: #365b7a; --blue: #45729b; --gold: #d1ac5f; --gold-dark: #b8944a;
+    --card: #ffffff; --text: #243447; --muted: #5f6f82; --line: #dfe5ec; --field: #f4f6f9;
+    --ok: #2e8b57; --warn: #b8862b; --bad: #c0392b;
+    --office: #d1ac5f; --tele: #45729b;
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    margin: 0; color: var(--text);
+    font: 17px/1.5 "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    background: var(--navy) linear-gradient(135deg, var(--navy) 0 55%, var(--blue) 55% 100%) fixed;
+    min-height: 100vh;
   }
-  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; }
-  h1 { font-size: 1.4rem; margin: 0 0 4px; }
-  .sub { color: var(--muted); margin: 0 0 20px; font-size: .95rem; }
+  header.site {
+    display: flex; align-items: center; justify-content: space-between;
+    max-width: 720px; margin: 0 auto; padding: 18px 16px;
+  }
+  header.site > a { text-decoration: none; }
+  header.site img { height: 56px; width: auto; display: block; }
+  header.site .logo-text { color: #fff; font-weight: 700; font-size: 1.4rem; text-decoration: none; }
+  header.site nav a { color: #fff; text-decoration: none; font-size: .95rem; margin-left: 16px; }
+  header.site nav a:hover { color: var(--gold); }
+  .hero { text-align: center; color: #fff; padding: 24px 16px 8px; }
+  .hero h1 { font-size: 2.1rem; line-height: 1.15; margin: 0 0 12px; font-weight: 700; letter-spacing: -.01em; }
+  .hero p { margin: 0 auto; max-width: 30em; opacity: .92; }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 32px; }
   .card {
-    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-    padding: 16px; margin-bottom: 16px;
+    background: var(--card); border-radius: 18px; padding: 20px;
+    margin-bottom: 18px; box-shadow: 0 10px 30px rgba(20, 40, 60, .18);
   }
-  .card h2 { font-size: 1rem; margin: 0 0 12px; }
+  .card h2 { font-size: 1.1rem; margin: 0 0 14px; color: var(--navy); }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; }
   input[type=number], select {
-    width: 100%; padding: 10px; font-size: 1rem; color: var(--text);
-    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+    width: 100%; padding: 11px 12px; font-size: 1rem; color: var(--text); font-family: inherit;
+    background: var(--field); border: 1px solid var(--line); border-radius: 10px;
   }
-  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input:focus, select:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+  input[type=checkbox] { accent-color: var(--gold); width: 18px; height: 18px; }
   .row { display: flex; gap: 8px; align-items: end; }
   .row > div { flex: 1; }
   button {
-    padding: 10px 12px; font-size: .9rem; border-radius: 8px; cursor: pointer;
-    border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    padding: 11px 16px; font-size: .95rem; font-family: inherit; border-radius: 14px; cursor: pointer;
+    border: 0; background: var(--gold); color: #fff; font-weight: 500;
   }
-  .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: .9rem; }
-  .hint { font-size: .8rem; color: var(--muted); margin-top: 6px; }
+  button:hover { background: var(--gold-dark); }
+  .check { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: .92rem; }
+  .hint { font-size: .82rem; color: var(--muted); margin: 8px 0 0; }
   .err { color: var(--bad); font-size: .9rem; margin-top: 8px; }
-  .bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--line); position: relative; }
+  .bar { display: flex; height: 16px; border-radius: 8px; overflow: hidden; background: var(--line); position: relative; }
   .bar .o { background: var(--office); }
   .bar .t { background: var(--tele); }
-  .bar .goal { position: absolute; left: 60%; top: -3px; bottom: -3px; width: 2px; background: var(--text); }
+  .bar .goal { position: absolute; left: 60%; top: -3px; bottom: -3px; width: 2px; background: var(--navy); }
   .pcts { display: flex; justify-content: space-between; margin-top: 8px; font-size: .95rem; }
-  .big { font-size: 2rem; font-weight: 700; line-height: 1.1; }
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+  .pcts .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  .big { font-size: 2.1rem; font-weight: 700; line-height: 1.1; color: var(--navy); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 4px; }
   .stat .label { font-size: .8rem; color: var(--muted); }
-  .stat .val { font-size: 1.3rem; font-weight: 600; }
-  .status { padding: 10px 12px; border-radius: 8px; font-weight: 600; margin-bottom: 12px; }
-  .status.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
-  .status.warn { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); }
-  .status.bad { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
-  ul.hol { margin: 0; padding-left: 18px; font-size: .9rem; }
+  .stat .val { font-size: 1.3rem; font-weight: 600; color: var(--navy); }
+  .status { padding: 12px 14px; border-radius: 12px; font-weight: 600; margin-bottom: 14px; }
+  .status.ok { background: #e7f4ec; color: var(--ok); }
+  .status.warn { background: #fbf3e2; color: var(--warn); }
+  .status.bad { background: #fbe9e7; color: var(--bad); }
+  ul.hol { margin: 0; padding-left: 18px; font-size: .92rem; }
   ul.hol li.weekend { color: var(--muted); }
-  details summary { cursor: pointer; font-weight: 600; }
-  footer { color: var(--muted); font-size: .8rem; text-align: center; margin-top: 24px; }
+  details summary { cursor: pointer; font-weight: 600; color: var(--navy); }
+  footer.site { background: #2b4a64; color: #dfe7ef; text-align: center; padding: 28px 16px; font-size: .88rem; }
+  footer.site .tag { color: #fff; font-weight: 600; margin-bottom: 8px; }
+  footer.site a { color: #fff; text-decoration: none; margin: 0 8px; }
+  footer.site a:hover { color: var(--gold); }
+  footer.site .note { opacity: .75; margin-top: 10px; }
+  @media (max-width: 520px) { header.site nav { display: none; } .hero h1 { font-size: 1.8rem; } }
 </style>
 </head>
 <body>
-<main>
+<header class="site">
+  <a href="https://mariosite.at/" aria-label="Mario Urbancic – Startseite">
+    <img src="https://mariosite.at/wp-content/uploads/2023/06/logo_transparent_noslogan.png" alt="Mario Urbancic"
+         onerror="this.outerHTML='<span class=&quot;logo-text&quot;>Mario Urbancic</span>'">
+  </a>
+  <nav>
+    <a href="https://mariosite.at/">Startseite</a>
+    <a href="https://mariosite.at/projekte/">Projekte</a>
+    <a href="https://mariosite.at/kontakt/">Kontakt</a>
+  </nav>
+</header>
+<section class="hero">
   <h1>Büro-Anwesenheitsquote</h1>
-  <p class="sub">Ziel: mindestens 60&nbsp;% Office pro Quartal. Abwesenheiten (Urlaub, Krankheit, Feiertage) zählen nicht mit.</p>
+  <p>Mindestens 60&nbsp;% Office pro Quartal. Urlaub, Krankheit und Feiertage zählen nicht mit.</p>
+</section>
+<main>
 
   <section class="card">
     <h2>Quartal</h2>
@@ -117,8 +144,8 @@
     <h2>Aktueller Stand</h2>
     <div class="bar"><div class="o" id="barO"></div><div class="t" id="barT"></div><div class="goal" title="60 %"></div></div>
     <div class="pcts">
-      <span>Office <strong id="pO">–</strong></span>
-      <span>Telearbeit <strong id="pT">–</strong></span>
+      <span><span class="dot" style="background:var(--office)"></span>Office <strong id="pO">–</strong></span>
+      <span><span class="dot" style="background:var(--tele)"></span>Telearbeit <strong id="pT">–</strong></span>
     </div>
   </section>
 
@@ -142,8 +169,16 @@
     </details>
   </section>
 
-  <footer>Daten bleiben nur in diesem Browser gespeichert.</footer>
 </main>
+<footer class="site">
+  <div class="tag">Deine Website. Dein Projekt. Dein Partner.</div>
+  <div>
+    <a href="https://mariosite.at/impressum/">Impressum</a>
+    <a href="https://mariosite.at/datenschutzerklaerung/">Datenschutz</a>
+    <a href="https://mariosite.at/kontakt/">Kontakt</a>
+  </div>
+  <div class="note">Deine Eingaben bleiben nur in diesem Browser gespeichert. © <span id="yr"></span> Mario Urbancic</div>
+</footer>
 
 <script>
 (() => {
@@ -324,6 +359,7 @@
   });
   fields.forEach(f => $(f).addEventListener("input", () => { save(); render(); }));
 
+  $("yr").textContent = new Date().getFullYear();
   load();
 
   // für Tests
