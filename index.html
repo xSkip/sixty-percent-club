@@ -200,9 +200,10 @@
     <button id="installBtn" type="button">Installieren</button>
   </section>
 
-  <section class="card coffee" id="coffeeCard" hidden>
+  <section class="card coffee" id="coffeeCard">
     <p>Hilft dir der Rechner? Über einen Kaffee freue ich mich.</p>
-    <a id="coffeeLink" href="#" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+    <a id="coffeeLink" href="https://paypal.me/itsmemariio" target="_blank" rel="noopener">☕ Spendier mir einen Kaffee</a>
+    <p class="hint" style="margin-top:10px">Sicher über PayPal</p>
   </section>
 </main>
 <footer class="site">
@@ -407,12 +408,6 @@
 
   $("yr").textContent = new Date().getFullYear();
 
-  // --- Buy me a coffee (Benutzername eintragen, sonst bleibt der Button ausgeblendet) ---
-  const BMC_USER = "";
-  if (BMC_USER) {
-    $("coffeeLink").href = `https://www.buymeacoffee.com/${BMC_USER}`;
-    $("coffeeCard").hidden = false;
-  }
 
   // --- App-Installation (PWA) ---
   if ("serviceWorker" in navigator && location.protocol === "https:") {
