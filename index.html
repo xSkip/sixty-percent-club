@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Büro-Anwesenheitsquote</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #fff; --text: #1d2330; --muted: #677085;
+    --line: #e2e5ec; --accent: #2f5bd3; --ok: #1f8a4c; --warn: #b7791f; --bad: #c53030;
+    --office: #2f5bd3; --tele: #9aa8c7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151c; --card: #1b2029; --text: #e7eaf0; --muted: #9aa3b5;
+      --line: #2c3340; --accent: #7a9cff; --ok: #4cc47f; --warn: #e3a948; --bad: #f07272;
+      --office: #7a9cff; --tele: #4a5672;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: .95rem; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px; margin-bottom: 16px;
+  }
+  .card h2 { font-size: 1rem; margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; }
+  input[type=number], select {
+    width: 100%; padding: 10px; font-size: 1rem; color: var(--text);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: flex; gap: 8px; align-items: end; }
+  .row > div { flex: 1; }
+  button {
+    padding: 10px 12px; font-size: .9rem; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text);
+  }
+  .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: .9rem; }
+  .hint { font-size: .8rem; color: var(--muted); margin-top: 6px; }
+  .err { color: var(--bad); font-size: .9rem; margin-top: 8px; }
+  .bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--line); position: relative; }
+  .bar .o { background: var(--office); }
+  .bar .t { background: var(--tele); }
+  .bar .goal { position: absolute; left: 60%; top: -3px; bottom: -3px; width: 2px; background: var(--text); }
+  .pcts { display: flex; justify-content: space-between; margin-top: 8px; font-size: .95rem; }
+  .big { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+  .stat .label { font-size: .8rem; color: var(--muted); }
+  .stat .val { font-size: 1.3rem; font-weight: 600; }
+  .status { padding: 10px 12px; border-radius: 8px; font-weight: 600; margin-bottom: 12px; }
+  .status.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+  .status.warn { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); }
+  .status.bad { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+  ul.hol { margin: 0; padding-left: 18px; font-size: .9rem; }
+  ul.hol li.weekend { color: var(--muted); }
+  details summary { cursor: pointer; font-weight: 600; }
+  footer { color: var(--muted); font-size: .8rem; text-align: center; margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Büro-Anwesenheitsquote</h1>
+  <p class="sub">Ziel: mindestens 60&nbsp;% Office pro Quartal. Abwesenheiten (Urlaub, Krankheit, Feiertage) zählen nicht mit.</p>
+
+  <section class="card">
+    <h2>Quartal</h2>
+    <div class="row">
+      <div>
+        <label for="quarter">Durchrechnungszeitraum</label>
+        <select id="quarter"></select>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="xmasFree"> 24.12. und 31.12. sind arbeitsfrei</label>
+    <p class="hint" id="qInfo"></p>
+  </section>
+
+  <section class="card">
+    <h2>Bisher im Quartal</h2>
+    <div class="row" style="margin-bottom:12px">
+      <div>
+        <label for="soll">Soll-Arbeitstage (ganzes Quartal)</label>
+        <input type="number" id="soll" min="0" inputmode="numeric">
+      </div>
+      <button id="calcSoll" type="button" title="Mo–Fr minus Feiertage">Aus Kalender</button>
+    </div>
+    <div class="grid">
+      <div>
+        <label for="office">Office</label>
+        <input type="number" id="office" min="0" inputmode="numeric" value="0">
+      </div>
+      <div>
+        <label for="tele">Telearbeit</label>
+        <input type="number" id="tele" min="0" inputmode="numeric" value="0">
+      </div>
+      <div>
+        <label for="absent">Abwesend (bisher)</label>
+        <input type="number" id="absent" min="0" inputmode="numeric" value="0">
+      </div>
+      <div>
+        <label for="planned">Geplanter Urlaub (noch offen)</label>
+        <input type="number" id="planned" min="0" inputmode="numeric" value="0">
+      </div>
+    </div>
+    <p class="hint">Feiertage sind im Soll schon abgezogen, wenn du „Aus Kalender“ verwendest. Unter „Abwesend“ also nur Urlaub und Krankenstand eintragen.</p>
+    <p class="err" id="err" hidden></p>
+  </section>
+
+  <section class="card">
+    <h2>Aktueller Stand</h2>
+    <div class="bar"><div class="o" id="barO"></div><div class="t" id="barT"></div><div class="goal" title="60 %"></div></div>
+    <div class="pcts">
+      <span>Office <strong id="pO">–</strong></span>
+      <span>Telearbeit <strong id="pT">–</strong></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Prognose bis Quartalsende</h2>
+    <div class="status" id="status">–</div>
+    <div class="stats">
+      <div class="stat"><div class="label">Noch erlaubte Telearbeitstage</div><div class="big" id="maxTele">–</div></div>
+      <div class="stat"><div class="label">Davon nötige Office-Tage</div><div class="big" id="minOffice">–</div></div>
+      <div class="stat"><div class="label">Verbleibende Arbeitstage</div><div class="val" id="remain">–</div></div>
+      <div class="stat"><div class="label">Quote am Ende (bei max. Telearbeit)</div><div class="val" id="endQuote">–</div></div>
+    </div>
+    <p class="hint" id="calHint"></p>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Feiertage in diesem Quartal</summary>
+      <ul class="hol" id="holList" style="margin-top:10px"></ul>
+      <p class="hint">Gesetzliche Feiertage in Österreich. Grau = fällt aufs Wochenende.</p>
+    </details>
+  </section>
+
+  <footer>Daten bleiben nur in diesem Browser gespeichert.</footer>
+</main>
+
+<script>
+(() => {
+  const GOAL = 0.6;
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, "0");
+  const key = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const fmt = d => d.toLocaleDateString("de-AT", { weekday: "short", day: "2-digit", month: "2-digit" });
+  const pct = x => (x * 100).toLocaleString("de-AT", { maximumFractionDigits: 1 }) + " %";
+
+  // --- Feiertage Österreich ---
+  function easter(y) { // Gauß / anonymer gregorianischer Algorithmus
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+    const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(y, month - 1, day);
+  }
+  function holidays(y, xmasFree) {
+    const e = easter(y), plus = n => new Date(y, e.getMonth(), e.getDate() + n);
+    const list = [
+      [new Date(y, 0, 1), "Neujahr"],
+      [new Date(y, 0, 6), "Heilige Drei Könige"],
+      [plus(1), "Ostermontag"],
+      [new Date(y, 4, 1), "Staatsfeiertag"],
+      [plus(39), "Christi Himmelfahrt"],
+      [plus(50), "Pfingstmontag"],
+      [plus(60), "Fronleichnam"],
+      [new Date(y, 7, 15), "Mariä Himmelfahrt"],
+      [new Date(y, 9, 26), "Nationalfeiertag"],
+      [new Date(y, 10, 1), "Allerheiligen"],
+      [new Date(y, 11, 8), "Mariä Empfängnis"],
+      [new Date(y, 11, 25), "Christtag"],
+      [new Date(y, 11, 26), "Stefanitag"],
+    ];
+    if (xmasFree) list.push([new Date(y, 11, 24), "Heiliger Abend"], [new Date(y, 11, 31), "Silvester"]);
+    return list.sort((a, b) => a[0] - b[0]);
+  }
+  const isWeekend = d => d.getDay() === 0 || d.getDay() === 6;
+
+  function quarterRange(y, q) {
+    return [new Date(y, (q - 1) * 3, 1), new Date(y, q * 3, 0)];
+  }
+  function workdays(from, to, holSet) {
+    let n = 0;
+    for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
+      if (!isWeekend(d) && !holSet.has(key(d))) n++;
+    }
+    return n;
+  }
+
+  // --- Speicherung (nur dieser Browser) ---
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  };
+
+  // --- Quartalsauswahl ---
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const curY = today.getFullYear(), curQ = Math.floor(today.getMonth() / 3) + 1;
+  const sel = $("quarter");
+  for (let off = -2; off <= 2; off++) {
+    let q = curQ + off, y = curY;
+    while (q < 1) { q += 4; y--; }
+    while (q > 4) { q -= 4; y++; }
+    const o = new Option(`Q${q} ${y}${off === 0 ? " (aktuell)" : ""}`, `${y}-${q}`);
+    sel.add(o);
+  }
+  sel.value = `${curY}-${curQ}`;
+
+  const settings = store.get("aq:settings") || {};
+  $("xmasFree").checked = !!settings.xmasFree;
+
+  const fields = ["soll", "office", "tele", "absent", "planned"];
+
+  function ctx() {
+    const [y, q] = sel.value.split("-").map(Number);
+    const [from, to] = quarterRange(y, q);
+    const hols = holidays(y, $("xmasFree").checked).filter(([d]) => d >= from && d <= to);
+    const holSet = new Set(hols.map(([d]) => key(d)));
+    return { y, q, from, to, hols, holSet };
+  }
+
+  function load() {
+    const c = ctx();
+    const data = store.get(`aq:${sel.value}`);
+    const calSoll = workdays(c.from, c.to, c.holSet);
+    fields.forEach(f => { $(f).value = data && data[f] !== undefined ? data[f] : (f === "soll" ? calSoll : 0); });
+    render();
+  }
+  function save() {
+    const data = {};
+    fields.forEach(f => data[f] = $(f).value);
+    store.set(`aq:${sel.value}`, data);
+  }
+
+  const num = id => Math.max(0, Math.floor(Number($(id).value) || 0));
+
+  function render() {
+    const c = ctx();
+    const soll = num("soll"), O = num("office"), T = num("tele"), A = num("absent"), P = num("planned");
+
+    // Info + Feiertagsliste
+    const calSoll = workdays(c.from, c.to, c.holSet);
+    $("qInfo").textContent = `${fmt(c.from)} – ${fmt(c.to)} ${c.y} · laut Kalender ${calSoll} Arbeitstage`;
+    $("holList").innerHTML = c.hols.length
+      ? c.hols.map(([d, n]) => `<li class="${isWeekend(d) ? "weekend" : ""}">${fmt(d)} – ${n}</li>`).join("")
+      : "<li>keine</li>";
+
+    // Plausibilität
+    const used = O + T + A + P;
+    const remain = soll - used;
+    const err = $("err");
+    if (remain < 0) {
+      err.hidden = false;
+      err.textContent = `Office + Telearbeit + Abwesend + geplanter Urlaub (${used}) ist größer als das Soll (${soll}).`;
+    } else err.hidden = true;
+    const R = Math.max(0, remain);
+
+    // Aktueller Stand
+    const worked = O + T;
+    const qO = worked ? O / worked : 0, qT = worked ? T / worked : 0;
+    $("barO").style.width = (qO * 100) + "%";
+    $("barT").style.width = (qT * 100) + "%";
+    $("pO").textContent = worked ? pct(qO) : "–";
+    $("pT").textContent = worked ? pct(qT) : "–";
+
+    // Prognose: max. t mit (O + R − t) / (O + T + R) >= 60 %
+    const total = O + T + R;
+    const raw = O + R - GOAL * total;
+    const maxTele = Math.floor(raw + 1e-9);
+    const st = $("status");
+    $("remain").textContent = R;
+
+    if (total === 0) {
+      st.className = "status warn"; st.textContent = "Noch keine Daten eingetragen.";
+      $("maxTele").textContent = "–"; $("minOffice").textContent = "–"; $("endQuote").textContent = "–";
+    } else if (maxTele < 0) {
+      const best = (O + R) / total;
+      st.className = "status bad";
+      st.textContent = `60 % sind nicht mehr erreichbar. Mit nur noch Office-Tagen kommst du auf ${pct(best)}.`;
+      $("maxTele").textContent = "0";
+      $("minOffice").textContent = R;
+      $("endQuote").textContent = pct(best);
+    } else {
+      const t = Math.min(maxTele, R);
+      const endQ = (O + R - t) / total;
+      st.className = t === 0 ? "status warn" : "status ok";
+      st.textContent = R === 0
+        ? "Keine Arbeitstage mehr offen – Ziel erreicht."
+        : t === 0
+        ? "Ziel erreichbar, aber jeder weitere Tag muss Office sein."
+        : `Du darfst noch ${t} Telearbeitstag${t === 1 ? "" : "e"} machen.`;
+      $("maxTele").textContent = t;
+      $("minOffice").textContent = R - t;
+      $("endQuote").textContent = pct(endQ);
+    }
+
+    // Abgleich mit Kalender (ab heute)
+    const isCurrent = c.y === curY && c.q === curQ;
+    if (isCurrent) {
+      const calRemain = Math.max(0, workdays(today, c.to, c.holSet) - P);
+      $("calHint").textContent = `Kontrolle: laut Kalender bleiben ab heute (inkl.) noch ${calRemain} Arbeitstage abzüglich geplantem Urlaub.`
+        + (calRemain !== R ? " Weicht die Zahl oben ab, fehlen vermutlich noch Einträge." : "");
+    } else $("calHint").textContent = "";
+  }
+
+  sel.addEventListener("change", load);
+  $("xmasFree").addEventListener("change", () => {
+    store.set("aq:settings", { xmasFree: $("xmasFree").checked });
+    render();
+  });
+  $("calcSoll").addEventListener("click", () => {
+    const c = ctx();
+    $("soll").value = workdays(c.from, c.to, c.holSet);
+    save(); render();
+  });
+  fields.forEach(f => $(f).addEventListener("input", () => { save(); render(); }));
+
+  load();
+
+  // für Tests
+  window.__aq = { holidays, workdays, quarterRange, easter, key };
+})();
+</script>
+</body>
+</html>
