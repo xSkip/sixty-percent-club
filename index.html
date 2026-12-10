@@ -12,6 +12,7 @@
     --office: #d1ac5f; --tele: #45729b;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
     margin: 0; color: var(--text);
     font: 17px/1.5 "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
@@ -88,12 +89,12 @@
   <nav>
     <a href="https://mariosite.at/">Startseite</a>
     <a href="https://mariosite.at/projekte/">Projekte</a>
-    <a href="https://mariosite.at/kontakt/">Kontakt</a>
+    <a href="https://mariosite.at/contact/">Kontakt</a>
   </nav>
 </header>
 <section class="hero">
   <h1>Büro-Anwesenheitsquote</h1>
-  <p>Mindestens 60&nbsp;% Office pro Quartal. Urlaub, Krankheit und Feiertage zählen nicht mit.</p>
+  <p>Mindestens <span id="goalTxt">60</span>&nbsp;% Office pro Quartal. Urlaub, Krankheit und Feiertage zählen nicht mit.</p>
 </section>
 <main>
 
@@ -104,8 +105,12 @@
         <label for="quarter">Durchrechnungszeitraum</label>
         <select id="quarter"></select>
       </div>
+      <div style="flex:0 0 110px">
+        <label for="goal">Ziel Office %</label>
+        <input type="number" id="goal" min="1" max="100" inputmode="numeric" value="60">
+      </div>
     </div>
-    <label class="check"><input type="checkbox" id="xmasFree"> 24.12. und 31.12. sind arbeitsfrei</label>
+    <label class="check" id="xmasRow"><input type="checkbox" id="xmasFree"> 24.12. und 31.12. sind arbeitsfrei</label>
     <p class="hint" id="qInfo"></p>
   </section>
 
@@ -116,7 +121,7 @@
         <label for="soll">Soll-Arbeitstage (ganzes Quartal)</label>
         <input type="number" id="soll" min="0" inputmode="numeric">
       </div>
-      <button id="calcSoll" type="button" title="Mo–Fr minus Feiertage">Aus Kalender</button>
+      <button id="calcSoll" type="button" title="Soll auf den Kalenderwert (Mo–Fr minus Feiertage) zurücksetzen" hidden>Zurücksetzen</button>
     </div>
     <div class="grid">
       <div>
@@ -136,13 +141,13 @@
         <input type="number" id="planned" min="0" inputmode="numeric" value="0">
       </div>
     </div>
-    <p class="hint">Feiertage sind im Soll schon abgezogen, wenn du „Aus Kalender“ verwendest. Unter „Abwesend“ also nur Urlaub und Krankenstand eintragen.</p>
+    <p class="hint">Das Soll wird automatisch aus dem Kalender berechnet (Mo–Fr minus Feiertage). Weicht dein Soll ab, trag es einfach ein. „Zurücksetzen“ stellt den Kalenderwert wieder her. Unter „Abwesend“ nur Urlaub und Krankenstand eintragen.</p>
     <p class="err" id="err" hidden></p>
   </section>
 
   <section class="card">
     <h2>Aktueller Stand</h2>
-    <div class="bar"><div class="o" id="barO"></div><div class="t" id="barT"></div><div class="goal" title="60 %"></div></div>
+    <div class="bar"><div class="o" id="barO"></div><div class="t" id="barT"></div><div class="goal" id="goalLine" title="Ziel"></div></div>
     <div class="pcts">
       <span><span class="dot" style="background:var(--office)"></span>Office <strong id="pO">–</strong></span>
       <span><span class="dot" style="background:var(--tele)"></span>Telearbeit <strong id="pT">–</strong></span>
@@ -175,14 +180,13 @@
   <div>
     <a href="https://mariosite.at/impressum/">Impressum</a>
     <a href="https://mariosite.at/datenschutzerklaerung/">Datenschutz</a>
-    <a href="https://mariosite.at/kontakt/">Kontakt</a>
+    <a href="https://mariosite.at/contact/">Kontakt</a>
   </div>
   <div class="note">Deine Eingaben bleiben nur in diesem Browser gespeichert. © <span id="yr"></span> Mario Urbancic</div>
 </footer>
 
 <script>
 (() => {
-  const GOAL = 0.6;
   const $ = id => document.getElementById(id);
   const pad = n => String(n).padStart(2, "0");
   const key = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -252,6 +256,9 @@
 
   const settings = store.get("aq:settings") || {};
   $("xmasFree").checked = !!settings.xmasFree;
+  $("goal").value = settings.goal || 60;
+  const saveSettings = () => store.set("aq:settings", { xmasFree: $("xmasFree").checked, goal: $("goal").value });
+  const goalPct = () => Math.min(100, Math.max(1, Number($("goal").value) || 60));
 
   const fields = ["soll", "office", "tele", "absent", "planned"];
 
@@ -280,11 +287,17 @@
 
   function render() {
     const c = ctx();
+    const goal = goalPct(), GOAL = goal / 100;
+    $("goalTxt").textContent = goal;
+    $("goalLine").style.left = goal + "%";
+    $("xmasRow").hidden = c.q !== 4;
     const soll = num("soll"), O = num("office"), T = num("tele"), A = num("absent"), P = num("planned");
 
     // Info + Feiertagsliste
     const calSoll = workdays(c.from, c.to, c.holSet);
     $("qInfo").textContent = `${fmt(c.from)} – ${fmt(c.to)} ${c.y} · laut Kalender ${calSoll} Arbeitstage`;
+    $("calcSoll").hidden = soll === calSoll;
+    $("calcSoll").textContent = `Zurücksetzen (${calSoll})`;
     $("holList").innerHTML = c.hols.length
       ? c.hols.map(([d, n]) => `<li class="${isWeekend(d) ? "weekend" : ""}">${fmt(d)} – ${n}</li>`).join("")
       : "<li>keine</li>";
@@ -320,7 +333,7 @@
     } else if (maxTele < 0) {
       const best = (O + R) / total;
       st.className = "status bad";
-      st.textContent = `60 % sind nicht mehr erreichbar. Mit nur noch Office-Tagen kommst du auf ${pct(best)}.`;
+      st.textContent = `${goal} % sind nicht mehr erreichbar. Mit nur noch Office-Tagen kommst du auf ${pct(best)}.`;
       $("maxTele").textContent = "0";
       $("minOffice").textContent = R;
       $("endQuote").textContent = pct(best);
@@ -349,9 +362,12 @@
 
   sel.addEventListener("change", load);
   $("xmasFree").addEventListener("change", () => {
-    store.set("aq:settings", { xmasFree: $("xmasFree").checked });
-    render();
+    // Soll mitziehen, wenn es bisher dem Kalenderwert entsprach
+    const c = ctx(), other = new Set(holidays(c.y, !$("xmasFree").checked).map(([d]) => key(d)));
+    if (num("soll") === workdays(c.from, c.to, other)) { $("soll").value = workdays(c.from, c.to, c.holSet); save(); }
+    saveSettings(); render();
   });
+  $("goal").addEventListener("input", () => { saveSettings(); render(); });
   $("calcSoll").addEventListener("click", () => {
     const c = ctx();
     $("soll").value = workdays(c.from, c.to, c.holSet);
