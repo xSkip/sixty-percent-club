@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Büro-Anwesenheitsquote</title>
+<meta name="description" content="Office-Quote pro Quartal berechnen und Telearbeitstage vorausplanen.">
+<meta name="theme-color" content="#365b7a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sixty %">
 <style>
   :root {
     --navy: #365b7a; --blue: #45729b; --gold: #d1ac5f; --gold-dark: #b8944a;
@@ -72,6 +81,18 @@
   ul.hol { margin: 0; padding-left: 18px; font-size: .92rem; }
   ul.hol li.weekend { color: var(--muted); }
   details summary { cursor: pointer; font-weight: 600; color: var(--navy); }
+  .coffee { text-align: center; }
+  .coffee p { margin: 0 0 12px; color: var(--muted); }
+  .coffee a {
+    display: inline-block; padding: 12px 22px; border-radius: 14px; background: var(--gold);
+    color: #fff; text-decoration: none; font-weight: 600;
+  }
+  .coffee a:hover { background: var(--gold-dark); }
+  .install { display: flex; gap: 12px; align-items: center; }
+  .install p { margin: 0; flex: 1; font-size: .92rem; }
+  @supports (padding: env(safe-area-inset-top)) {
+    header.site { padding-top: calc(18px + env(safe-area-inset-top)); }
+  }
   footer.site { background: #2b4a64; color: #dfe7ef; text-align: center; padding: 28px 16px; font-size: .88rem; }
   footer.site .tag { color: #fff; font-weight: 600; margin-bottom: 8px; }
   footer.site a { color: #fff; text-decoration: none; margin: 0 8px; }
@@ -174,6 +195,15 @@
     </details>
   </section>
 
+  <section class="card install" id="installCard" hidden>
+    <p id="installText">Als App auf dem Startbildschirm speichern – öffnet sich ohne Browserleiste und funktioniert offline.</p>
+    <button id="installBtn" type="button">Installieren</button>
+  </section>
+
+  <section class="card coffee" id="coffeeCard" hidden>
+    <p>Hilft dir der Rechner? Über einen Kaffee freue ich mich.</p>
+    <a id="coffeeLink" href="#" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+  </section>
 </main>
 <footer class="site">
   <div class="tag">Deine Website. Dein Projekt. Dein Partner.</div>
@@ -376,6 +406,39 @@
   fields.forEach(f => $(f).addEventListener("input", () => { save(); render(); }));
 
   $("yr").textContent = new Date().getFullYear();
+
+  // --- Buy me a coffee (Benutzername eintragen, sonst bleibt der Button ausgeblendet) ---
+  const BMC_USER = "";
+  if (BMC_USER) {
+    $("coffeeLink").href = `https://www.buymeacoffee.com/${BMC_USER}`;
+    $("coffeeCard").hidden = false;
+  }
+
+  // --- App-Installation (PWA) ---
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  let installPrompt = null;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); installPrompt = e;
+    if (!standalone) $("installCard").hidden = false;
+  });
+  $("installBtn").addEventListener("click", async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null; $("installCard").hidden = true;
+  });
+  window.addEventListener("appinstalled", () => { $("installCard").hidden = true; });
+  // iPhone/iPad: kein Installations-Dialog, daher Anleitung zeigen
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (ios && !standalone && !store.get("aq:iosHintClosed")) {
+    $("installText").textContent = "Als App speichern: unten auf „Teilen“ tippen, dann „Zum Home-Bildschirm“.";
+    $("installBtn").textContent = "OK";
+    $("installBtn").onclick = () => { store.set("aq:iosHintClosed", true); $("installCard").hidden = true; };
+    $("installCard").hidden = false;
+  }
   load();
 
   // für Tests
